@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/vega@6.4.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@6.5.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@7.3.0"></script>
+</head>
+<body>
+  <div id="vis"/>
+  <script>
+    const spec = {
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "data": {
+    "name": "eq",
+    "url": "https://gist.githubusercontent.com/chernobylx/cb11a5a7558f6a86e29c331668e1fbe2/raw/e04a53fa8cb5ae6cc3179941eba3c0c90ff60ae9/eq_data.json",
+    "format": {"type": "json"}
+  },
+  "transform": [
+    {"bin": {"step": 43200000}, "field": "time", "as": "bin_time"},
+    {"bin": {}, "field": "felt", "as": "bin_felt"},
+    {"bin": {"step": 1}, "field": "mmi", "as": "bin_mmi"},
+    {"bin": {"step": 3.5}, "field": "depth", "as": "bin_depth"}
+  ],
+  "usermeta": {"embedOptions": {"loader": {"target": "_blank"}}},
+  "background": {"expr": "CANVAS"},
+  "config": {
+    "view": {"stroke": {"expr": "GRATICULE"}},
+    "title": {"color": {"expr": "BORDER"}, "subtitleColor": {"expr": "BORDER"}},
+    "style": {
+      "guide-label": {"fill": {"expr": "BORDER"}},
+      "guide-title": {"fill": {"expr": "BORDER"}},
+      "readout": {
+        "x": 8,
+        "y": 14,
+        "align": "left",
+        "baseline": "middle",
+        "fontSize": 12
+      }
+    },
+    "axis": {
+      "domainColor": {"expr": "GRATICULE"},
+      "gridColor": {"expr": "GRATICULE"},
+      "tickColor": {"expr": "GRATICULE"}
+    },
+    "bar": {"color": {"expr": "BAR"}},
+    "range": {"ramp": {"scheme": "turbo"}, "heatmap": {"scheme": "turbo"}},
+    "legend": {"titleLimit": 160, "labelLimit": 80},
+    "padding": 10,
+    "font": "monospace",
+    "autosize": "pad",
+    "projection": {"translate": [389, 266]},
+    "params": [
+      {
+        "name": "DEFAULTS",
+        "value": {
+          "PROJECTION": "naturalEarth1",
+          "zoom_log": 0.09,
+          "rotate0_deg": 180,
+          "rotate0_min": 0,
+          "rotate1_deg": 0,
+          "rotate1_min": 0,
+          "rotate2_deg": 0,
+          "CANVAS": "hsl(257, 33%, 4%)",
+          "BORDER": "hsl(267, 67%, 73%)",
+          "GRATICULE": "hsl(211, 38%, 48%)",
+          "WATER": "hsl(226, 100%, 1%)",
+          "LAND": "hsl(272, 100%, 1%)",
+          "BAR": "hsl(0, 0%, 50%)",
+          "SIZE_VAR": "mmi",
+          "COLOR_VAR": "mag",
+          "OPACITY_VAR": "sig",
+          "SHAPE_VAR": "tsunami",
+          "FILL_VAR": "is_sig",
+          "FILTERED_OPACITY": 0.2,
+          "HIST1": "time",
+          "HIST2": "felt",
+          "HIST3": "mmi",
+          "HEAT_X": "time",
+          "HEAT_Y": "depth",
+          "HEAT_COLOR": "mag_sig",
+          "HEAT_OPACITY": "cdi"
+        }
+      },
+      {"name": "NUMBER_FORMAT", "value": ".4~g"},
+      {"name": "TIP_TIME_FORMAT", "value": "%Y-%m-%d %H:%M"},
+      {
+        "name": "VAR_LABEL",
+        "value": {
+          "time": "Time (UTC)",
+          "mag": "Magnitude",
+          "depth": "Depth (km)",
+          "sig": "Significance",
+          "cdi": "CDI (or MMI)",
+          "felt": "Felt reports",
+          "mmi": "MMI (or CDI)",
+          "mag_sig": "Magnitude sig.",
+          "tsunami": "Tsunami"
+        }
+      }
+    ]
+  },
+  "params": [
+    {
+      "name": "PROJECTION",
+      "expr": "DEFAULTS.PROJECTION",
+      "bind": {
+        "input": "select",
+        "name": "Projection",
+        "options": [
+          "albers",
+          "albersUsa",
+          "azimuthalEqualArea",
+          "azimuthalEquidistant",
+          "conicConformal",
+          "conicEqualArea",
+          "conicEquidistant",
+          "equalEarth",
+          "equirectangular",
+          "mercator",
+          "naturalEarth1",
+          "transverseMercator"
+        ]
+      }
+    },
+    {
+      "name": "zoom_log",
+      "expr": "DEFAULTS.zoom_log",
+      "bind": {
+        "input": "range",
+        "name": "Zoom",
+        "min": -2,
+        "max": 8,
+        "step": 0.01
+      }
+    },
+    {"name": "zoom", "expr": "100 * pow(2, zoom_log)"},
+    {
+      "name": "rotate0_deg",
+      "expr": "DEFAULTS.rotate0_deg",
+      "bind": {
+        "input": "range",
+        "name": "Spin E–W",
+        "min": 0,
+        "max": 360,
+        "step": 0.1
+      }
+    },
+    {
+      "name": "rotate0_min",
+      "expr": "DEFAULTS.rotate0_min",
+      "bind": {
+        "input": "range",
+        "name": "Spin minutes",
+        "min": -180,
+        "max": 180,
+        "step": 1
+      }
+    },
+    {
+      "name": "rotate1_deg",
+      "expr": "DEFAULTS.rotate1_deg",
+      "bind": {
+        "input": "range",
+        "name": "Tilt N–S",
+        "min": -90,
+        "max": 90,
+        "step": 0.1
+      }
+    },
+    {
+      "name": "rotate1_min",
+      "expr": "DEFAULTS.rotate1_min",
+      "bind": {
+        "input": "range",
+        "name": "Tilt minutes",
+        "min": -180,
+        "max": 180,
+        "step": 1
+      }
+    },
+    {
+      "name": "rotate2_deg",
+      "expr": "DEFAULTS.rotate2_deg",
+      "bind": {
+        "input": "range",
+        "name": "Roll",
+        "min": 0,
+        "max": 180,
+        "step": 0.1
+      }
+    },
+    {"name": "rotate0", "expr": "rotate0_deg + rotate0_min / 60"},
+    {"name": "rotate1", "expr": "rotate1_deg + rotate1_min / 60"},
+    {"name": "rotate2", "expr": "rotate2_deg"},
+    {"name": "CANVAS", "expr": "DEFAULTS.CANVAS"},
+    {"name": "BORDER", "expr": "DEFAULTS.BORDER"},
+    {"name": "GRATICULE", "expr": "DEFAULTS.GRATICULE"},
+    {"name": "WATER", "expr": "DEFAULTS.WATER"},
+    {"name": "LAND", "expr": "DEFAULTS.LAND"},
+    {"name": "BAR", "expr": "DEFAULTS.BAR"},
+    {"name": "SIZE_VAR", "expr": "DEFAULTS.SIZE_VAR"},
+    {"name": "COLOR_VAR", "expr": "DEFAULTS.COLOR_VAR"},
+    {"name": "OPACITY_VAR", "expr": "DEFAULTS.OPACITY_VAR"},
+    {"name": "SHAPE_VAR", "expr": "DEFAULTS.SHAPE_VAR"},
+    {"name": "FILL_VAR", "expr": "DEFAULTS.FILL_VAR"},
+    {"name": "FILTERED_OPACITY", "expr": "DEFAULTS.FILTERED_OPACITY"},
+    {"name": "HIST1", "expr": "DEFAULTS.HIST1"},
+    {"name": "HIST2", "expr": "DEFAULTS.HIST2"},
+    {"name": "HIST3", "expr": "DEFAULTS.HIST3"},
+    {"name": "HEAT_X", "expr": "DEFAULTS.HEAT_X"},
+    {"name": "HEAT_Y", "expr": "DEFAULTS.HEAT_Y"},
+    {"name": "HEAT_COLOR", "expr": "DEFAULTS.HEAT_COLOR"},
+    {"name": "HEAT_OPACITY", "expr": "DEFAULTS.HEAT_OPACITY"}
+  ],
+  "bounds": "flush",
+  "spacing": 979,
+  "resolve": {"scale": {"opacity": "independent", "fill": "independent"}},
+  "hconcat": [
+    {
+      "description": "Map over the histograms",
+      "bounds": "flush",
+      "spacing": 27,
+      "resolve": {
+        "scale": {"opacity": "independent"},
+        "legend": {
+          "color": "independent",
+          "size": "independent",
+          "shape": "independent"
+        }
+      },
+      "vconcat": [
+        {
+          "description": "Map View",
+          "name": "map_view",
+          "width": 779,
+          "height": 533,
+          "projection": {
+            "type": {"expr": "PROJECTION"},
+            "rotate": {"expr": "[rotate0, rotate1, rotate2]"},
+            "scale": {"expr": "(zoom) * 533 / 400"}
+          },
+          "layer": [
+            {
+              "description": "blue_marble",
+              "name": "water",
+              "data": {"sphere": true},
+              "mark": {"type": "geoshape", "fill": {"expr": "WATER"}}
+            },
+            {
+              "description": "Geoshape",
+              "name": "land",
+              "data": {
+                "url": "https://cdn.jsdelivr.net/npm/vega-datasets@v1.29.0/data/world-110m.json",
+                "format": {"type": "topojson", "feature": "countries"}
+              },
+              "mark": {
+                "type": "geoshape",
+                "fill": {"expr": "LAND"},
+                "stroke": {"expr": "BORDER"}
+              }
+            },
+            {
+              "description": "graticule",
+              "name": "graticule",
+              "data": {"graticule": {"step": [30, 30]}},
+              "mark": {
+                "type": "geoshape",
+                "stroke": {"expr": "GRATICULE"},
+                "strokeWidth": 0.5
+              }
+            },
+            {
+              "description": "How many quakes the table holds",
+              "name": "map_readout",
+              "data": {"values": [{}]},
+              "mark": {
+                "type": "text",
+                "style": "readout",
+                "fill": {"expr": "BORDER"},
+                "text": {
+                  "expr": "format(length(data('eq')), ',') + ' earthquakes'"
+                }
+              }
+            },
+            {
+              "description": "Scatterplot",
+              "name": "map_points",
+              "transform": [
+                {
+                  "calculate": "utcFormat(toDate(datum.time), '%Y-%m-%d %H:%M:%S') + ' UTC'",
+                  "as": "_utc_time"
+                },
+                {"calculate": "datum[SIZE_VAR]", "as": "size_value"},
+                {"calculate": "datum[OPACITY_VAR]", "as": "opacity_value"},
+                {"calculate": "datum[COLOR_VAR]", "as": "color_value"},
+                {
+                  "calculate": "datum[SHAPE_VAR] === true ? 'yes' : 'no'",
+                  "as": "shape_value"
+                },
+                {
+                  "calculate": "datum[FILL_VAR] === true ? 1 : 0",
+                  "as": "fill_level"
+                },
+                {
+                  "calculate": "datum[FILL_VAR] === true ? 0 : 1",
+                  "as": "outline_level"
+                }
+              ],
+              "params": [{"name": "BRUSH_MAP", "select": {"type": "interval"}}],
+              "mark": {"type": "point", "filled": true, "strokeWidth": 1.5},
+              "encoding": {
+                "latitude": {"field": "lat", "type": "quantitative"},
+                "longitude": {"field": "lon", "type": "quantitative"},
+                "size": {
+                  "field": "size_value",
+                  "type": "quantitative",
+                  "legend": {"title": {"signal": "VAR_LABEL[SIZE_VAR]"}}
+                },
+                "opacity": {
+                  "field": "opacity_value",
+                  "type": "quantitative",
+                  "legend": {"title": {"signal": "VAR_LABEL[OPACITY_VAR]"}}
+                },
+                "color": {
+                  "condition": {
+                    "test": {
+                      "and": [
+                        {"param": "BRUSH_MAP"},
+                        {"param": "BRUSH_HIST1"},
+                        {"param": "BRUSH_HIST2"},
+                        {"param": "BRUSH_HIST3"}
+                      ]
+                    },
+                    "field": "color_value",
+                    "type": "quantitative",
+                    "legend": {"title": {"signal": "VAR_LABEL[COLOR_VAR]"}}
+                  },
+                  "value": "grey"
+                },
+                "stroke": {
+                  "condition": {
+                    "test": {
+                      "and": [
+                        {"param": "BRUSH_MAP"},
+                        {"param": "BRUSH_HIST1"},
+                        {"param": "BRUSH_HIST2"},
+                        {"param": "BRUSH_HIST3"}
+                      ]
+                    },
+                    "field": "color_value",
+                    "type": "quantitative",
+                    "legend": null
+                  },
+                  "value": "grey"
+                },
+                "fillOpacity": {
+                  "condition": {
+                    "test": {
+                      "and": [
+                        {"param": "BRUSH_MAP"},
+                        {"param": "BRUSH_HIST1"},
+                        {"param": "BRUSH_HIST2"},
+                        {"param": "BRUSH_HIST3"}
+                      ]
+                    },
+                    "value": {"expr": "datum.fill_level"}
+                  },
+                  "value": {"expr": "datum.fill_level * FILTERED_OPACITY"}
+                },
+                "strokeOpacity": {
+                  "condition": {
+                    "test": {
+                      "and": [
+                        {"param": "BRUSH_MAP"},
+                        {"param": "BRUSH_HIST1"},
+                        {"param": "BRUSH_HIST2"},
+                        {"param": "BRUSH_HIST3"}
+                      ]
+                    },
+                    "value": {"expr": "datum.outline_level"}
+                  },
+                  "value": {"expr": "datum.outline_level * FILTERED_OPACITY"}
+                },
+                "order": {
+                  "condition": {
+                    "test": {
+                      "and": [
+                        {"param": "BRUSH_MAP"},
+                        {"param": "BRUSH_HIST1"},
+                        {"param": "BRUSH_HIST2"},
+                        {"param": "BRUSH_HIST3"}
+                      ]
+                    },
+                    "value": 1
+                  },
+                  "value": 0
+                },
+                "shape": {
+                  "field": "shape_value",
+                  "type": "nominal",
+                  "legend": {"title": {"signal": "VAR_LABEL[SHAPE_VAR]"}}
+                },
+                "href": {"field": "url", "type": "nominal"},
+                "tooltip": [
+                  {"field": "place", "type": "nominal", "title": "Location"},
+                  {
+                    "field": "_utc_time",
+                    "type": "nominal",
+                    "title": "Time (UTC)"
+                  },
+                  {
+                    "field": "mag",
+                    "type": "quantitative",
+                    "title": "Magnitude"
+                  },
+                  {
+                    "field": "depth",
+                    "type": "quantitative",
+                    "title": "Depth (km)"
+                  },
+                  {
+                    "field": "sig",
+                    "type": "quantitative",
+                    "title": "Significance"
+                  },
+                  {
+                    "field": "lat",
+                    "type": "quantitative",
+                    "title": "Latitude",
+                    "format": ".4f"
+                  },
+                  {
+                    "field": "lon",
+                    "type": "quantitative",
+                    "title": "Longitude",
+                    "format": ".4f"
+                  },
+                  {"field": "url", "type": "nominal", "title": "USGS"}
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "description": "Histograms",
+          "vconcat": [
+            {
+              "description": "Histogram 1 View",
+              "name": "hist1_view",
+              "height": 50,
+              "width": 779,
+              "layer": [
+                {
+                  "description": "Histogram 1 Invisible",
+                  "name": "hist1_brush",
+                  "params": [
+                    {
+                      "name": "BRUSH_HIST1",
+                      "select": {"type": "interval", "encodings": ["x"]}
+                    }
+                  ],
+                  "mark": "point",
+                  "encoding": {
+                    "x": {
+                      "field": "time",
+                      "type": "temporal",
+                      "scale": {"domain": [1408147200000, 1409529600000]}
+                    },
+                    "y": {"aggregate": "count", "title": "count"},
+                    "opacity": {"value": 0}
+                  }
+                },
+                {
+                  "description": "Histogram 1 Bars",
+                  "name": "hist1_bars",
+                  "encoding": {
+                    "x": {
+                      "field": "bin_time",
+                      "type": "temporal",
+                      "bin": {"binned": true},
+                      "axis": {"title": {"expr": "VAR_LABEL[HIST1]"}}
+                    },
+                    "x2": {"field": "bin_time_end"},
+                    "y": {
+                      "aggregate": "count",
+                      "title": "count",
+                      "scale": {"type": "symlog"}
+                    }
+                  },
+                  "layer": [
+                    {
+                      "description": "Histogram 1 Static",
+                      "name": "hist1_all",
+                      "mark": "bar"
+                    },
+                    {
+                      "description": "Histogram 1 Filtered",
+                      "name": "hist1_filtered",
+                      "transform": [
+                        {"filter": {"param": "BRUSH_MAP"}},
+                        {"filter": {"param": "BRUSH_HIST1"}},
+                        {"filter": {"param": "BRUSH_HIST2"}},
+                        {"filter": {"param": "BRUSH_HIST3"}},
+                        {"calculate": "datum[COLOR_VAR]", "as": "color_value"}
+                      ],
+                      "mark": "bar",
+                      "encoding": {
+                        "color": {
+                          "field": "color_value",
+                          "type": "quantitative",
+                          "legend": null
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "description": "Histogram 2 View",
+              "name": "hist2_view",
+              "height": 50,
+              "width": 779,
+              "layer": [
+                {
+                  "description": "Histogram 2 Invisible",
+                  "name": "hist2_brush",
+                  "params": [
+                    {
+                      "name": "BRUSH_HIST2",
+                      "select": {"type": "interval", "encodings": ["x"]}
+                    }
+                  ],
+                  "mark": "point",
+                  "encoding": {
+                    "x": {
+                      "field": "felt",
+                      "type": "quantitative",
+                      "scale": {"type": "symlog", "domain": [0, 20000]}
+                    },
+                    "y": {"aggregate": "count", "title": "count"},
+                    "opacity": {"value": 0}
+                  }
+                },
+                {
+                  "description": "Histogram 2 Bars",
+                  "name": "hist2_bars",
+                  "encoding": {
+                    "x": {
+                      "field": "bin_felt",
+                      "type": "quantitative",
+                      "bin": {"binned": true},
+                      "axis": {"title": {"expr": "VAR_LABEL[HIST2]"}}
+                    },
+                    "x2": {"field": "bin_felt_end"},
+                    "y": {
+                      "aggregate": "count",
+                      "title": "count",
+                      "scale": {"type": "symlog"}
+                    }
+                  },
+                  "layer": [
+                    {
+                      "description": "Histogram 2 Static",
+                      "name": "hist2_all",
+                      "mark": "bar"
+                    },
+                    {
+                      "description": "Histogram 2 Filtered",
+                      "name": "hist2_filtered",
+                      "transform": [
+                        {"filter": {"param": "BRUSH_MAP"}},
+                        {"filter": {"param": "BRUSH_HIST1"}},
+                        {"filter": {"param": "BRUSH_HIST2"}},
+                        {"filter": {"param": "BRUSH_HIST3"}},
+                        {"calculate": "datum[COLOR_VAR]", "as": "color_value"}
+                      ],
+                      "mark": "bar",
+                      "encoding": {
+                        "color": {
+                          "field": "color_value",
+                          "type": "quantitative",
+                          "legend": null
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "description": "Histogram 3 View",
+              "name": "hist3_view",
+              "height": 50,
+              "width": 779,
+              "layer": [
+                {
+                  "description": "Histogram 3 Invisible",
+                  "name": "hist3_brush",
+                  "params": [
+                    {
+                      "name": "BRUSH_HIST3",
+                      "select": {"type": "interval", "encodings": ["x"]}
+                    }
+                  ],
+                  "mark": "point",
+                  "encoding": {
+                    "x": {
+                      "field": "mmi",
+                      "type": "quantitative",
+                      "scale": {"domain": [0, 9]}
+                    },
+                    "y": {"aggregate": "count", "title": "count"},
+                    "opacity": {"value": 0}
+                  }
+                },
+                {
+                  "description": "Histogram 3 Bars",
+                  "name": "hist3_bars",
+                  "encoding": {
+                    "x": {
+                      "field": "bin_mmi",
+                      "type": "quantitative",
+                      "bin": {"binned": true},
+                      "axis": {"title": {"expr": "VAR_LABEL[HIST3]"}}
+                    },
+                    "x2": {"field": "bin_mmi_end"},
+                    "y": {
+                      "aggregate": "count",
+                      "title": "count",
+                      "scale": {"type": "symlog"}
+                    }
+                  },
+                  "layer": [
+                    {
+                      "description": "Histogram 3 Static",
+                      "name": "hist3_all",
+                      "mark": "bar"
+                    },
+                    {
+                      "description": "Histogram 3 Filtered",
+                      "name": "hist3_filtered",
+                      "transform": [
+                        {"filter": {"param": "BRUSH_MAP"}},
+                        {"filter": {"param": "BRUSH_HIST1"}},
+                        {"filter": {"param": "BRUSH_HIST2"}},
+                        {"filter": {"param": "BRUSH_HIST3"}},
+                        {"calculate": "datum[COLOR_VAR]", "as": "color_value"}
+                      ],
+                      "mark": "bar",
+                      "encoding": {
+                        "color": {
+                          "field": "color_value",
+                          "type": "quantitative",
+                          "legend": null
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "bounds": "flush",
+          "spacing": 60
+        }
+      ]
+    },
+    {
+      "description": "Heatmap",
+      "name": "heat_view",
+      "width": 478,
+      "height": 830,
+      "encoding": {
+        "x": {
+          "field": "bin_time",
+          "type": "temporal",
+          "axis": {"title": {"expr": "VAR_LABEL[HEAT_X]"}}
+        },
+        "x2": {"field": "bin_time_end"},
+        "y": {
+          "field": "bin_depth",
+          "type": "quantitative",
+          "axis": {"title": {"expr": "VAR_LABEL[HEAT_Y]"}}
+        },
+        "y2": {"field": "bin_depth_end"}
+      },
+      "layer": [
+        {
+          "description": "heatmap static",
+          "name": "heat_all",
+          "transform": [
+            {"calculate": "datum[HEAT_OPACITY]", "as": "opacity_value"},
+            {
+              "aggregate": [
+                {"op": "count", "as": "n"},
+                {"op": "max", "field": "opacity_value", "as": "opacity_cell"}
+              ],
+              "groupby": [
+                "bin_time",
+                "bin_time_end",
+                "bin_depth",
+                "bin_depth_end"
+              ]
+            },
+            {
+              "calculate": "'max ' + VAR_LABEL[HEAT_OPACITY] + ': ' + format(datum.opacity_cell, NUMBER_FORMAT)",
+              "as": "tip_opacity"
+            },
+            {
+              "calculate": "VAR_LABEL[HEAT_X] + ': ' + utcFormat(datum.bin_time, TIP_TIME_FORMAT) + ' to ' + utcFormat(datum.bin_time_end, TIP_TIME_FORMAT)",
+              "as": "tip_x"
+            },
+            {
+              "calculate": "VAR_LABEL[HEAT_Y] + ': ' + format(datum.bin_depth, NUMBER_FORMAT) + ' to ' + format(datum.bin_depth_end, NUMBER_FORMAT)",
+              "as": "tip_y"
+            }
+          ],
+          "mark": "rect",
+          "encoding": {
+            "color": {"value": "grey"},
+            "opacity": {"field": "opacity_cell", "type": "quantitative"},
+            "tooltip": [
+              {"field": "tip_x", "type": "nominal", "title": "X"},
+              {"field": "tip_y", "type": "nominal", "title": "Y"},
+              {"field": "n", "type": "quantitative", "title": "Quakes"},
+              {"field": "tip_opacity", "type": "nominal", "title": "Opacity"}
+            ]
+          }
+        },
+        {
+          "description": "heatmap filtered",
+          "name": "heat_filtered",
+          "transform": [
+            {"filter": {"param": "BRUSH_MAP"}},
+            {"filter": {"param": "BRUSH_HIST1"}},
+            {"filter": {"param": "BRUSH_HIST2"}},
+            {"filter": {"param": "BRUSH_HIST3"}},
+            {"calculate": "datum[HEAT_COLOR]", "as": "color_value"},
+            {"calculate": "datum[HEAT_OPACITY]", "as": "opacity_value"},
+            {
+              "aggregate": [
+                {"op": "count", "as": "n"},
+                {"op": "max", "field": "color_value", "as": "cell_value"},
+                {"op": "max", "field": "opacity_value", "as": "opacity_cell"}
+              ],
+              "groupby": [
+                "bin_time",
+                "bin_time_end",
+                "bin_depth",
+                "bin_depth_end"
+              ]
+            },
+            {
+              "calculate": "'max ' + VAR_LABEL[HEAT_OPACITY] + ': ' + format(datum.opacity_cell, NUMBER_FORMAT)",
+              "as": "tip_opacity"
+            },
+            {
+              "calculate": "VAR_LABEL[HEAT_X] + ': ' + utcFormat(datum.bin_time, TIP_TIME_FORMAT) + ' to ' + utcFormat(datum.bin_time_end, TIP_TIME_FORMAT)",
+              "as": "tip_x"
+            },
+            {
+              "calculate": "VAR_LABEL[HEAT_Y] + ': ' + format(datum.bin_depth, NUMBER_FORMAT) + ' to ' + format(datum.bin_depth_end, NUMBER_FORMAT)",
+              "as": "tip_y"
+            },
+            {
+              "calculate": "'max ' + VAR_LABEL[HEAT_COLOR] + ': ' + format(datum.cell_value, NUMBER_FORMAT)",
+              "as": "tip_colour"
+            }
+          ],
+          "mark": "rect",
+          "encoding": {
+            "fill": {
+              "field": "cell_value",
+              "type": "quantitative",
+              "legend": {"title": {"signal": "VAR_LABEL[HEAT_COLOR]"}},
+              "scale": {"domain": [0, 558]}
+            },
+            "opacity": {
+              "field": "opacity_cell",
+              "type": "quantitative",
+              "legend": {"title": {"signal": "VAR_LABEL[HEAT_OPACITY]"}}
+            },
+            "tooltip": [
+              {"field": "tip_x", "type": "nominal", "title": "X"},
+              {"field": "tip_y", "type": "nominal", "title": "Y"},
+              {
+                "field": "n",
+                "type": "quantitative",
+                "title": "Quakes in selection"
+              },
+              {"field": "tip_colour", "type": "nominal", "title": "Colour"},
+              {"field": "tip_opacity", "type": "nominal", "title": "Opacity"}
+            ]
+          }
+        }
+      ]
+    }
+  ]
+};
+    vegaEmbed("#vis", spec, {mode: "vega-lite"}).then(console.log).catch(console.warn);
+  </script>
+</body>
+</html>
